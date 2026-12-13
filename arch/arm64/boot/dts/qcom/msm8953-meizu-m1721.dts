@@ -3,7 +3,7 @@
  * Meizu M6 Note (m1721)
  */
 /dts-v1/;
- 
+
 #include "msm8953.dtsi"
 #include "pm8953.dtsi"
 #include "pmi8950.dtsi"
@@ -105,7 +105,7 @@
 		charge-full-design-microamp-hours = <4000000>;
 		constant-charge-current-max-microamp = <1000000>;
 		voltage-min-design-microvolt = <3400000>;
-		voltage-max-design-microvolt = <3900000>;
+		voltage-max-design-microvolt = <4400000>;
 	};
 
 	/*
@@ -254,19 +254,18 @@
 };
 
 &mdss {
-	status = "disabled";
+	status = "okay";
 };
 
 &mdss_dsi0 {
 	vdda-supply = <&pm8953_s3>;
 	vddio-supply = <&pm8953_l6>;
 
-	status = "disabled";
+	status = "okay";
 
 	panel@0 {
-		compatible = "meizu,m1721-ili7807d-djn";
+		compatible = "meizu,m1721-hx8399c-tcl";
 		reg = <0>;
-		status = "disabled"; 
 
 		backlight = <&pmi8950_wled>;
 
@@ -297,14 +296,10 @@
 
 &lab {
 	qcom,soft-start-us = <800>;
-    	regulator-always-on;   // ← 加
-    	regulator-boot-on;     // ← 加
 };
 
 &ibb {
 	qcom,discharge-resistor-kohms = <32>;
- 	regulator-always-on;   // ← 加
-    	regulator-boot-on;     // ← 加
 };
 
 &pmi8950_fg {
