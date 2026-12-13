@@ -9,7 +9,7 @@
 #include "pmi8950.dtsi"
 #include <dt-bindings/leds/common.h>
 
-/delete-node/ &cont_splash_mem;
+/* ─── 修改：删除 cont_splash_mem 的 delete-node，节点已从 reserved-memory 移除 ─── */
 /delete-node/ &qseecom_mem;
 
 / {
@@ -24,31 +24,10 @@
 		mmc1 = &sdhc_2;
 	};
 
-	chosen {
-		#address-cells = <2>;
-		#size-cells = <2>;
-		ranges;
-
-		framebuffer@90001000 {
-			compatible = "simple-framebuffer";
-			reg = <0 0x90001000 0 (1920 * 1080 * 3)>;
-
-			width = <1080>;
-			height = <1920>;
-			stride = <(1080 * 3)>;
-			format = "r8g8b8";
-
-			power-domains = <&gcc MDSS_GDSC>;
-
-			clocks = <&gcc GCC_MDSS_AHB_CLK>,
-				 <&gcc GCC_MDSS_AXI_CLK>,
-				 <&gcc GCC_MDSS_VSYNC_CLK>,
-				 <&gcc GCC_MDSS_MDP_CLK>,
-				 <&gcc GCC_MDSS_BYTE0_CLK>,
-				 <&gcc GCC_MDSS_PCLK0_CLK>,
-				 <&gcc GCC_MDSS_ESC0_CLK>;
-		};
-	};
+	/*
+	 * ─── 修改：chosen/framebuffer@90001000 整段删除，避免 simpledrm 抢占主显示 ───
+	 * chosen 节点删除后无其他内容，一并移除。
+	 */
 
 	gpio-keys {
 		compatible = "gpio-keys";
@@ -77,10 +56,7 @@
 			no-map;
 		};
 
-		cont_splash_mem: cont-splash@90001000 {
-			reg = <0x0 0x90001000 0x0 (1080 * 1920 * 3)>;
-			no-map;
-		};
+		/* ─── 修改：cont_splash_mem 节点整段删除 ─── */
 
 		ramoops@9ff00000 {
 			compatible = "ramoops";
@@ -105,7 +81,7 @@
 		charge-full-design-microamp-hours = <4000000>;
 		constant-charge-current-max-microamp = <1000000>;
 		voltage-min-design-microvolt = <3400000>;
-		voltage-max-design-microvolt = <4400000>;
+		voltage-max-design-microvolt = <3900000>;
 	};
 
 	/*
@@ -253,10 +229,12 @@
 	status = "okay";
 };
 
+/* ─── 修改：mdss 启用 ─── */
 &mdss {
 	status = "okay";
 };
 
+/* ─── 修改：mdss_dsi0 启用，panel@0 换成 TXDKJ 兼容串并启用 ─── */
 &mdss_dsi0 {
 	vdda-supply = <&pm8953_s3>;
 	vddio-supply = <&pm8953_l6>;
@@ -266,6 +244,7 @@
 	panel@0 {
 		compatible = "meizu,m1721-ili7807d-txdkj";
 		reg = <0>;
+		status = "okay";
 
 		backlight = <&pmi8950_wled>;
 
@@ -294,6 +273,7 @@
 	status = "okay";
 };
 
+/* ─── 修改：去掉 lab/ibb 的 always-on，让面板驱动控制 vsp→vsn 上电时序 ─── */
 &lab {
 	qcom,soft-start-us = <800>;
 };
