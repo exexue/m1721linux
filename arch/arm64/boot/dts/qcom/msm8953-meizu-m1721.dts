@@ -381,15 +381,10 @@
 	status = "okay";
 };
 
-&gpu_zap_shader {
-	firmware-name = "qcom/a506_zap.mbn";
-};
-
-/* ─── 音频 ADSP 修复 ─── */
-&remoteproc_adsp {
+/* ─── 音频 ADSP 修复（使用绝对路径引用） ─── */
+&{/soc@0/remoteproc@c200000} {
 	status = "okay";
-	/* 根据你提取的文件，如果是 adsp.mbn 就写 .mbn，如果是 adsp.mdt 就写 .mdt */
-	firmware-name = "qcom/adsp.mbn"; 
+	firmware-name = "qcom/adsp.mdt";
 };
 
 &rpm_requests {
