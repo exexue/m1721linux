@@ -376,17 +376,6 @@
 	status = "okay";
 };
 
-/* ─── GPU 修复 ─── */
-&gpu {
-	status = "okay";
-};
-
-/* ─── 音频 ADSP 修复（使用绝对路径引用） ─── */
-&{/soc@0/remoteproc@c200000} {
-	status = "okay";
-	firmware-name = "qcom/adsp.mdt";
-};
-
 &rpm_requests {
 	regulators {
 		compatible = "qcom,rpm-pm8953-regulators";
