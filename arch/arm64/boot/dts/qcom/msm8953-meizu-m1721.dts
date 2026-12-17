@@ -9,6 +9,7 @@
 #include "pmi8950.dtsi"
 #include <dt-bindings/leds/common.h>
 
+/* ─── 修改：删除 cont_splash_mem 的 delete-node，节点已从 reserved-memory 移除 ─── */
 /delete-node/ &qseecom_mem;
 
 / {
@@ -22,6 +23,11 @@
 		mmc0 = &sdhc_1;
 		mmc1 = &sdhc_2;
 	};
+
+	/*
+	 * ─── 修改：chosen/framebuffer@90001000 整段删除，避免 simpledrm 抢占主显示 ───
+	 * chosen 节点删除后无其他内容，一并移除。
+	 */
 
 	gpio-keys {
 		compatible = "gpio-keys";
@@ -50,6 +56,8 @@
 			no-map;
 		};
 
+		/* ─── 修改：cont_splash_mem 节点整段删除 ─── */
+
 		ramoops@9ff00000 {
 			compatible = "ramoops";
 			reg = <0x0 0x9ff00000 0x0 0x00100000>;
@@ -76,6 +84,12 @@
 		voltage-max-design-microvolt = <3900000>;
 	};
 
+	/*
+	 * The sensors are proxied through the ADSP/SSC firmware in the stock
+	 * ROM, so their BLSP bus (i2c_4) is TZ-protected and inaccessible to
+	 * the AP. Bit-bang the same pads (gpio14 SDA, gpio15 SCL) instead; TZ
+	 * does not guard the raw GPIOs.
+	 */
 	i2c-sensors {
 		compatible = "i2c-gpio";
 		sda-gpios = <&tlmm 14 (GPIO_ACTIVE_HIGH|GPIO_OPEN_DRAIN)>;
@@ -84,6 +98,11 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
+		/*
+		 * Only 0x68 (InvenSense ICM-20608-D, WHO_AM_I 0xae) and 0x53
+		 * (Lite-On LTR-578ALS, PART_ID 0xb1) are populated; there is no
+		 * AP-visible magnetometer.
+		 */
 		imu@68 {
 			compatible = "invensense,icm20608d";
 			reg = <0x68>;
@@ -130,6 +149,10 @@
 		};
 	};
 
+	/*
+	 * Rear ring flash chip 1 of 2. The strobe pin is unused; the flash
+	 * is fired over I2C.
+	 */
 	aw36413_flash1: flash-led-controller@6b {
 		compatible = "awinic,aw36413";
 		reg = <0x6b>;
@@ -150,6 +173,7 @@
 &i2c_5 {
 	status = "okay";
 
+	/* Rear ring flash chip 2 of 2 */
 	aw36413_flash2: flash-led-controller@6b {
 		compatible = "awinic,aw36413";
 		reg = <0x6b>;
@@ -171,6 +195,10 @@
 	status = "okay";
 
 	touchscreen@38 {
+		/*
+		 * The controller is a Focaltech FT5435; ft5426 is the closest
+		 * protocol-compatible id in edt-ft5x06.
+		 */
 		compatible = "focaltech,ft5426";
 		reg = <0x38>;
 
@@ -201,10 +229,12 @@
 	status = "okay";
 };
 
+/* ─── 修改：mdss 启用 ─── */
 &mdss {
 	status = "okay";
 };
 
+/* ─── 修改：mdss_dsi0 启用，panel@0 换成 TXDKJ 兼容串并启用 ─── */
 &mdss_dsi0 {
 	vdda-supply = <&pm8953_s3>;
 	vddio-supply = <&pm8953_l6>;
@@ -243,6 +273,7 @@
 	status = "okay";
 };
 
+/* ─── 修改：去掉 lab/ibb 的 always-on，让面板驱动控制 vsp→vsn 上电时序 ─── */
 &lab {
 	qcom,soft-start-us = <800>;
 };
@@ -262,6 +293,7 @@
 	status = "okay";
 };
 
+/* PMI8950 SPMI haptics block driving an ERM vibration motor */
 &spmi_bus {
 	pmic@3 {
 		haptics@c000 {
@@ -272,9 +304,9 @@
 				     <0x3 0xc0 0x1 IRQ_TYPE_EDGE_BOTH>;
 			interrupt-names = "short", "play";
 
-			qcom,play-mode = <0>;
-			qcom,actuator-type = <1>;
-			qcom,wave-shape = <1>;
+			qcom,play-mode = <0>;		/* HAP_PLAY_DIRECT */
+			qcom,actuator-type = <1>;	/* HAP_TYPE_ERM */
+			qcom,wave-shape = <1>;		/* HAP_WAVE_SQUARE */
 			qcom,wave-play-rate-us = <6667>;
 			qcom,vmax-millivolt = <3400>;
 			qcom,brake-pattern = <0x3 0x3 0x0 0x0>;
@@ -288,6 +320,7 @@
 	status = "okay";
 };
 
+/* The modem firmware comes from the stock device "modem" partition. */
 &mpss {
 	status = "okay";
 	mss-supply = <&pm8953_s1>;
@@ -306,6 +339,11 @@
 
 	status = "okay";
 
+	/*
+	 * The CS35L35 speaker amp is driven by the Quaternary MI2S
+	 * controller routed onto the sec_mi2s pads (gpio135-138, mclk
+	 * gpio25), as on the stock ROM.
+	 */
 	quaternary-mi2s-dai-link {
 		link-name = "Quaternary MI2S";
 		cpu {
@@ -330,6 +368,12 @@
 &wcd_codec {
 	qcom,micbias1-ext-cap;
 
+	/*
+	 * Both the HPHL and GND mechanical switches of the headset jack are
+	 * normally open. Without these properties the MBHC misreads the
+	 * empty jack's resting state as an insertion and reports a phantom
+	 * headphone at boot.
+	 */
 	qcom,hphl-jack-type-normally-open;
 	qcom,gnd-jack-type-normally-open;
 
@@ -521,6 +565,7 @@
 };
 
 &tlmm {
+	/* gpio135-138 carry MI2S for the speaker amp; only gpio0-3 stay reserved */
 	gpio-reserved-ranges = <0 4>;
 
 	sec_mi2s_active: sec-mi2s-active-state {
@@ -565,9 +610,14 @@
 	status = "okay";
 };
 
-/* ==================== CAMERA ==================== */
+/* ==================== CAMERA (rear IMX362) ==================== */
 
 / {
+	/*
+	 * 2.8 V analog camera rail: external load-switch gated by TLMM17
+	 * (downstream "sensor_gpio_vana"). Modeled as a fixed regulator so the
+	 * sensor driver's vana-supply request toggles the enable GPIO.
+	 */
 	cam_vana_fixed: regulator-cam-vana {
 		compatible = "regulator-fixed";
 		regulator-name = "cam_vana_2v8";
@@ -579,6 +629,7 @@
 		pinctrl-0 = <&cam_vana_default>;
 	};
 
+	/* FRONT sensor (s5k3p8sp) 2.8 V analog rail: load-switch on TLMM36 */
 	cam_vana_front_fixed: regulator-cam-vana-front {
 		compatible = "regulator-fixed";
 		regulator-name = "cam_vana_front_2v8";
@@ -594,6 +645,7 @@
 &cci {
 	status = "okay";
 	pinctrl-names = "default", "sleep";
+	/* master 0 = rear (imx362), master 1 = front (s5k3p8sp) */
 	pinctrl-0 = <&cci0_default &cci1_default>;
 	pinctrl-1 = <&cci0_sleep &cci1_sleep>;
 };
@@ -681,6 +733,8 @@
 	};
 };
 
+/* --- FRONT camera: Samsung S5K3P8SP03 (16 MP) on CCI master 1 / CSIPHY2 --- */
+
 &cci_i2c1 {
 	#address-cells = <1>;
 	#size-cells = <0>;
@@ -710,6 +764,7 @@
 			s5k3p8sp_ep: endpoint {
 				remote-endpoint = <&csiphy2_ep>;
 				data-lanes = <1 2 3 4>;
+				/* setfile PLL @ 24 MHz MCLK1: full=630 MHz, binned=330 MHz */
 				link-frequencies = /bits/ 64 <630000000 330000000>;
 			};
 		};
